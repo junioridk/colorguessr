@@ -22,6 +22,7 @@
     @property --gl { syntax: "<integer>"; inherits: true; initial-value: 0; }
     @property --bh { syntax: "<integer>"; inherits: true; initial-value: 0; }
     @property --bl { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --acc { syntax: "<integer>"; inherits: true; initial-value: 0; }
 
     @keyframes spin-rh { from { --rh: 0; } to { --rh: 16; } }
     @keyframes spin-rl { from { --rl: 0; } to { --rl: 16; } }
@@ -355,6 +356,43 @@
 
     .guess-rgb::after {
       content: "rgb(" counter(rr) ", " counter(rg) ", " counter(rb) ")";
+    }
+
+    .accuracy {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 600;
+      color: #171717;
+      counter-reset: acc var(--acc);
+    }
+
+    .accuracy::after {
+      content: "Accuracy: " counter(acc) "%";
+    }
+
+    #mode-hex:checked ~ .result-screen .accuracy {
+      --acc: clamp(
+        0,
+        100 - (
+          max(var(--rh) * 16 + var(--rl) - var(--gh1) * 16 - var(--gh2), var(--gh1) * 16 + var(--gh2) - var(--rh) * 16 - var(--rl)) +
+          max(var(--gh) * 16 + var(--gl) - var(--gh3) * 16 - var(--gh4), var(--gh3) * 16 + var(--gh4) - var(--gh) * 16 - var(--gl)) +
+          max(var(--bh) * 16 + var(--bl) - var(--gh5) * 16 - var(--gh6), var(--gh5) * 16 + var(--gh6) - var(--bh) * 16 - var(--bl))
+        ) / 7.65,
+        100
+      );
+    }
+
+    #mode-rgb:checked ~ .result-screen .accuracy {
+      --acc: clamp(
+        0,
+        100 - (
+          max(var(--rh) * 16 + var(--rl) - var(--rr), var(--rr) - var(--rh) * 16 - var(--rl)) +
+          max(var(--gh) * 16 + var(--gl) - var(--rg), var(--rg) - var(--gh) * 16 - var(--gl)) +
+          max(var(--bh) * 16 + var(--bl) - var(--rb), var(--rb) - var(--bh) * 16 - var(--bl))
+        ) / 7.65,
+        100
+      );
     }
 
     #start:focus-visible ~ .start-screen label[for="start"],
@@ -2181,6 +2219,7 @@
           <p class="value guess-rgb"></p>
         </div>
       </div>
+      <p class="accuracy"></p>
       <div class="actions">
         <button class="btn" type="reset">New Color</button>
       </div>
