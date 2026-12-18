@@ -1,0 +1,6 @@
+{
+  "name": "Guess the Color",
+  "description": "A basic HTML and CSS hex and RGB color guessing game.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

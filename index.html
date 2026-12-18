@@ -1,0 +1,2190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess the Color</title>
+  <meta name="description" content="A basic HTML and CSS hex and RGB color guessing game." />
+  <meta property="og:title" content="Guess the Color" />
+  <meta property="og:description" content="A basic HTML and CSS hex and RGB color guessing game." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <style>
+    @counter-style hex {
+      system: numeric;
+      symbols: "0" "1" "2" "3" "4" "5" "6" "7" "8" "9" "A" "B" "C" "D" "E" "F";
+      suffix: "";
+    }
+
+    @property --rh { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --rl { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --gh { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --gl { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --bh { syntax: "<integer>"; inherits: true; initial-value: 0; }
+    @property --bl { syntax: "<integer>"; inherits: true; initial-value: 0; }
+
+    @keyframes spin-rh { from { --rh: 0; } to { --rh: 16; } }
+    @keyframes spin-rl { from { --rl: 0; } to { --rl: 16; } }
+    @keyframes spin-gh { from { --gh: 0; } to { --gh: 16; } }
+    @keyframes spin-gl { from { --gl: 0; } to { --gl: 16; } }
+    @keyframes spin-bh { from { --bh: 0; } to { --bh: 16; } }
+    @keyframes spin-bl { from { --bl: 0; } to { --bl: 16; } }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 24px;
+      background: #f5f5f5;
+      color: #171717;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+      line-height: 1.4;
+    }
+
+    .game {
+      width: 100%;
+      max-width: 520px;
+      padding: 32px 24px;
+      background: #ffffff;
+      border: 1px solid #d4d4d4;
+      --gh1: 0;
+      --gh2: 0;
+      --gh3: 0;
+      --gh4: 0;
+      --gh5: 0;
+      --gh6: 0;
+      --rr: 0;
+      --rg: 0;
+      --rb: 0;
+      animation:
+        spin-rh 0.29s steps(16, end) infinite,
+        spin-rl 0.41s steps(16, end) infinite,
+        spin-gh 0.53s steps(16, end) infinite,
+        spin-gl 0.67s steps(16, end) infinite,
+        spin-bh 0.83s steps(16, end) infinite,
+        spin-bl 0.97s steps(16, end) infinite;
+    }
+
+    .game:has(#start:checked) {
+      animation-play-state: paused;
+    }
+
+    .state {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      border: 0;
+    }
+
+    #start:not(:checked) ~ #submit,
+    #start:not(:checked) ~ input[name="mode"] {
+      display: none;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .start-screen,
+    .play-screen,
+    .result-screen {
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .start-screen {
+      display: flex;
+      padding: 20px 0;
+    }
+
+    .play-screen,
+    .result-screen {
+      display: none;
+    }
+
+    #start:checked ~ .start-screen {
+      display: none;
+    }
+
+    #start:checked ~ .play-screen {
+      display: flex;
+    }
+
+    #submit:checked ~ .play-screen {
+      display: none;
+    }
+
+    #submit:checked ~ .result-screen {
+      display: flex;
+    }
+
+    .swatch {
+      width: 100%;
+      height: 180px;
+      border: 1px solid #d4d4d4;
+    }
+
+    .target-swatch {
+      background-color: rgb(
+        calc(var(--rh) * 16 + var(--rl)),
+        calc(var(--gh) * 16 + var(--gl)),
+        calc(var(--bh) * 16 + var(--bl))
+      );
+    }
+
+    #mode-hex:checked ~ .result-screen .guess-swatch {
+      background-color: rgb(
+        calc(var(--gh1) * 16 + var(--gh2)),
+        calc(var(--gh3) * 16 + var(--gh4)),
+        calc(var(--gh5) * 16 + var(--gh6))
+      );
+    }
+
+    #mode-rgb:checked ~ .result-screen .guess-swatch {
+      background-color: rgb(var(--rr), var(--rg), var(--rb));
+    }
+
+    .mode-toggle {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mode-option {
+      display: inline-block;
+      padding: 8px 18px;
+      border: 1px solid #bdbdbd;
+      background: #ffffff;
+      color: #171717;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    #mode-hex:checked ~ .play-screen label[for="mode-hex"],
+    #mode-rgb:checked ~ .play-screen label[for="mode-rgb"] {
+      background: #171717;
+      color: #ffffff;
+      border-color: #171717;
+    }
+
+    .field-group {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    #mode-hex:checked ~ .play-screen .hex-fields {
+      display: flex;
+    }
+
+    #mode-rgb:checked ~ .play-screen .rgb-fields {
+      display: flex;
+    }
+
+    .prefix {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 18px;
+      padding-right: 2px;
+    }
+
+    .rgb-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0 4px;
+      font-size: 14px;
+    }
+
+    .rgb-field span {
+      font-weight: 600;
+    }
+
+    select {
+      padding: 8px 6px;
+      border: 1px solid #a3a3a3;
+      background: #ffffff;
+      color: #171717;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      min-width: 48px;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .rgb-fields select {
+      min-width: 72px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn,
+    .btn-secondary {
+      display: inline-block;
+      padding: 10px 22px;
+      border: 1px solid #171717;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      text-decoration: none;
+    }
+
+    .btn {
+      background: #171717;
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: #171717;
+    }
+
+    .compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+    }
+
+    .compare-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .compare-item .swatch {
+      height: 150px;
+    }
+
+    .label {
+      margin: 6px 0 0;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .value {
+      margin: 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      color: #404040;
+    }
+
+    .target-hex {
+      counter-reset:
+        rh var(--rh)
+        rl var(--rl)
+        gh var(--gh)
+        gl var(--gl)
+        bh var(--bh)
+        bl var(--bl);
+    }
+
+    .target-hex::after {
+      content: "#" counter(rh, hex) counter(rl, hex) counter(gh, hex) counter(gl, hex) counter(bh, hex) counter(bl, hex);
+    }
+
+    .target-rgb {
+      counter-reset:
+        tr calc(var(--rh) * 16 + var(--rl))
+        tg calc(var(--gh) * 16 + var(--gl))
+        tb calc(var(--bh) * 16 + var(--bl));
+    }
+
+    .target-rgb::after {
+      content: "rgb(" counter(tr) ", " counter(tg) ", " counter(tb) ")";
+    }
+
+    .guess-hex,
+    .guess-rgb {
+      display: none;
+    }
+
+    #mode-hex:checked ~ .result-screen .guess-hex {
+      display: block;
+    }
+
+    #mode-rgb:checked ~ .result-screen .guess-rgb {
+      display: block;
+    }
+
+    .guess-hex {
+      counter-reset:
+        gh1 var(--gh1)
+        gh2 var(--gh2)
+        gh3 var(--gh3)
+        gh4 var(--gh4)
+        gh5 var(--gh5)
+        gh6 var(--gh6);
+    }
+
+    .guess-hex::after {
+      content: "#" counter(gh1, hex) counter(gh2, hex) counter(gh3, hex) counter(gh4, hex) counter(gh5, hex) counter(gh6, hex);
+    }
+
+    .guess-rgb {
+      counter-reset:
+        rr var(--rr)
+        rg var(--rg)
+        rb var(--rb);
+    }
+
+    .guess-rgb::after {
+      content: "rgb(" counter(rr) ", " counter(rg) ", " counter(rb) ")";
+    }
+
+    #start:focus-visible ~ .start-screen label[for="start"],
+    #submit:focus-visible ~ .play-screen label[for="submit"],
+    #mode-hex:focus-visible ~ .play-screen label[for="mode-hex"],
+    #mode-rgb:focus-visible ~ .play-screen label[for="mode-rgb"],
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #171717;
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 440px) {
+      .game {
+        padding: 24px 16px;
+      }
+
+      .compare {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .game:has(#h1 > option[value="0"]:checked) { --gh1: 0; }
+    .game:has(#h1 > option[value="1"]:checked) { --gh1: 1; }
+    .game:has(#h1 > option[value="2"]:checked) { --gh1: 2; }
+    .game:has(#h1 > option[value="3"]:checked) { --gh1: 3; }
+    .game:has(#h1 > option[value="4"]:checked) { --gh1: 4; }
+    .game:has(#h1 > option[value="5"]:checked) { --gh1: 5; }
+    .game:has(#h1 > option[value="6"]:checked) { --gh1: 6; }
+    .game:has(#h1 > option[value="7"]:checked) { --gh1: 7; }
+    .game:has(#h1 > option[value="8"]:checked) { --gh1: 8; }
+    .game:has(#h1 > option[value="9"]:checked) { --gh1: 9; }
+    .game:has(#h1 > option[value="10"]:checked) { --gh1: 10; }
+    .game:has(#h1 > option[value="11"]:checked) { --gh1: 11; }
+    .game:has(#h1 > option[value="12"]:checked) { --gh1: 12; }
+    .game:has(#h1 > option[value="13"]:checked) { --gh1: 13; }
+    .game:has(#h1 > option[value="14"]:checked) { --gh1: 14; }
+    .game:has(#h1 > option[value="15"]:checked) { --gh1: 15; }
+    .game:has(#h2 > option[value="0"]:checked) { --gh2: 0; }
+    .game:has(#h2 > option[value="1"]:checked) { --gh2: 1; }
+    .game:has(#h2 > option[value="2"]:checked) { --gh2: 2; }
+    .game:has(#h2 > option[value="3"]:checked) { --gh2: 3; }
+    .game:has(#h2 > option[value="4"]:checked) { --gh2: 4; }
+    .game:has(#h2 > option[value="5"]:checked) { --gh2: 5; }
+    .game:has(#h2 > option[value="6"]:checked) { --gh2: 6; }
+    .game:has(#h2 > option[value="7"]:checked) { --gh2: 7; }
+    .game:has(#h2 > option[value="8"]:checked) { --gh2: 8; }
+    .game:has(#h2 > option[value="9"]:checked) { --gh2: 9; }
+    .game:has(#h2 > option[value="10"]:checked) { --gh2: 10; }
+    .game:has(#h2 > option[value="11"]:checked) { --gh2: 11; }
+    .game:has(#h2 > option[value="12"]:checked) { --gh2: 12; }
+    .game:has(#h2 > option[value="13"]:checked) { --gh2: 13; }
+    .game:has(#h2 > option[value="14"]:checked) { --gh2: 14; }
+    .game:has(#h2 > option[value="15"]:checked) { --gh2: 15; }
+    .game:has(#h3 > option[value="0"]:checked) { --gh3: 0; }
+    .game:has(#h3 > option[value="1"]:checked) { --gh3: 1; }
+    .game:has(#h3 > option[value="2"]:checked) { --gh3: 2; }
+    .game:has(#h3 > option[value="3"]:checked) { --gh3: 3; }
+    .game:has(#h3 > option[value="4"]:checked) { --gh3: 4; }
+    .game:has(#h3 > option[value="5"]:checked) { --gh3: 5; }
+    .game:has(#h3 > option[value="6"]:checked) { --gh3: 6; }
+    .game:has(#h3 > option[value="7"]:checked) { --gh3: 7; }
+    .game:has(#h3 > option[value="8"]:checked) { --gh3: 8; }
+    .game:has(#h3 > option[value="9"]:checked) { --gh3: 9; }
+    .game:has(#h3 > option[value="10"]:checked) { --gh3: 10; }
+    .game:has(#h3 > option[value="11"]:checked) { --gh3: 11; }
+    .game:has(#h3 > option[value="12"]:checked) { --gh3: 12; }
+    .game:has(#h3 > option[value="13"]:checked) { --gh3: 13; }
+    .game:has(#h3 > option[value="14"]:checked) { --gh3: 14; }
+    .game:has(#h3 > option[value="15"]:checked) { --gh3: 15; }
+    .game:has(#h4 > option[value="0"]:checked) { --gh4: 0; }
+    .game:has(#h4 > option[value="1"]:checked) { --gh4: 1; }
+    .game:has(#h4 > option[value="2"]:checked) { --gh4: 2; }
+    .game:has(#h4 > option[value="3"]:checked) { --gh4: 3; }
+    .game:has(#h4 > option[value="4"]:checked) { --gh4: 4; }
+    .game:has(#h4 > option[value="5"]:checked) { --gh4: 5; }
+    .game:has(#h4 > option[value="6"]:checked) { --gh4: 6; }
+    .game:has(#h4 > option[value="7"]:checked) { --gh4: 7; }
+    .game:has(#h4 > option[value="8"]:checked) { --gh4: 8; }
+    .game:has(#h4 > option[value="9"]:checked) { --gh4: 9; }
+    .game:has(#h4 > option[value="10"]:checked) { --gh4: 10; }
+    .game:has(#h4 > option[value="11"]:checked) { --gh4: 11; }
+    .game:has(#h4 > option[value="12"]:checked) { --gh4: 12; }
+    .game:has(#h4 > option[value="13"]:checked) { --gh4: 13; }
+    .game:has(#h4 > option[value="14"]:checked) { --gh4: 14; }
+    .game:has(#h4 > option[value="15"]:checked) { --gh4: 15; }
+    .game:has(#h5 > option[value="0"]:checked) { --gh5: 0; }
+    .game:has(#h5 > option[value="1"]:checked) { --gh5: 1; }
+    .game:has(#h5 > option[value="2"]:checked) { --gh5: 2; }
+    .game:has(#h5 > option[value="3"]:checked) { --gh5: 3; }
+    .game:has(#h5 > option[value="4"]:checked) { --gh5: 4; }
+    .game:has(#h5 > option[value="5"]:checked) { --gh5: 5; }
+    .game:has(#h5 > option[value="6"]:checked) { --gh5: 6; }
+    .game:has(#h5 > option[value="7"]:checked) { --gh5: 7; }
+    .game:has(#h5 > option[value="8"]:checked) { --gh5: 8; }
+    .game:has(#h5 > option[value="9"]:checked) { --gh5: 9; }
+    .game:has(#h5 > option[value="10"]:checked) { --gh5: 10; }
+    .game:has(#h5 > option[value="11"]:checked) { --gh5: 11; }
+    .game:has(#h5 > option[value="12"]:checked) { --gh5: 12; }
+    .game:has(#h5 > option[value="13"]:checked) { --gh5: 13; }
+    .game:has(#h5 > option[value="14"]:checked) { --gh5: 14; }
+    .game:has(#h5 > option[value="15"]:checked) { --gh5: 15; }
+    .game:has(#h6 > option[value="0"]:checked) { --gh6: 0; }
+    .game:has(#h6 > option[value="1"]:checked) { --gh6: 1; }
+    .game:has(#h6 > option[value="2"]:checked) { --gh6: 2; }
+    .game:has(#h6 > option[value="3"]:checked) { --gh6: 3; }
+    .game:has(#h6 > option[value="4"]:checked) { --gh6: 4; }
+    .game:has(#h6 > option[value="5"]:checked) { --gh6: 5; }
+    .game:has(#h6 > option[value="6"]:checked) { --gh6: 6; }
+    .game:has(#h6 > option[value="7"]:checked) { --gh6: 7; }
+    .game:has(#h6 > option[value="8"]:checked) { --gh6: 8; }
+    .game:has(#h6 > option[value="9"]:checked) { --gh6: 9; }
+    .game:has(#h6 > option[value="10"]:checked) { --gh6: 10; }
+    .game:has(#h6 > option[value="11"]:checked) { --gh6: 11; }
+    .game:has(#h6 > option[value="12"]:checked) { --gh6: 12; }
+    .game:has(#h6 > option[value="13"]:checked) { --gh6: 13; }
+    .game:has(#h6 > option[value="14"]:checked) { --gh6: 14; }
+    .game:has(#h6 > option[value="15"]:checked) { --gh6: 15; }
+    .game:has(#r > option[value="0"]:checked) { --rr: 0; }
+    .game:has(#r > option[value="1"]:checked) { --rr: 1; }
+    .game:has(#r > option[value="2"]:checked) { --rr: 2; }
+    .game:has(#r > option[value="3"]:checked) { --rr: 3; }
+    .game:has(#r > option[value="4"]:checked) { --rr: 4; }
+    .game:has(#r > option[value="5"]:checked) { --rr: 5; }
+    .game:has(#r > option[value="6"]:checked) { --rr: 6; }
+    .game:has(#r > option[value="7"]:checked) { --rr: 7; }
+    .game:has(#r > option[value="8"]:checked) { --rr: 8; }
+    .game:has(#r > option[value="9"]:checked) { --rr: 9; }
+    .game:has(#r > option[value="10"]:checked) { --rr: 10; }
+    .game:has(#r > option[value="11"]:checked) { --rr: 11; }
+    .game:has(#r > option[value="12"]:checked) { --rr: 12; }
+    .game:has(#r > option[value="13"]:checked) { --rr: 13; }
+    .game:has(#r > option[value="14"]:checked) { --rr: 14; }
+    .game:has(#r > option[value="15"]:checked) { --rr: 15; }
+    .game:has(#r > option[value="16"]:checked) { --rr: 16; }
+    .game:has(#r > option[value="17"]:checked) { --rr: 17; }
+    .game:has(#r > option[value="18"]:checked) { --rr: 18; }
+    .game:has(#r > option[value="19"]:checked) { --rr: 19; }
+    .game:has(#r > option[value="20"]:checked) { --rr: 20; }
+    .game:has(#r > option[value="21"]:checked) { --rr: 21; }
+    .game:has(#r > option[value="22"]:checked) { --rr: 22; }
+    .game:has(#r > option[value="23"]:checked) { --rr: 23; }
+    .game:has(#r > option[value="24"]:checked) { --rr: 24; }
+    .game:has(#r > option[value="25"]:checked) { --rr: 25; }
+    .game:has(#r > option[value="26"]:checked) { --rr: 26; }
+    .game:has(#r > option[value="27"]:checked) { --rr: 27; }
+    .game:has(#r > option[value="28"]:checked) { --rr: 28; }
+    .game:has(#r > option[value="29"]:checked) { --rr: 29; }
+    .game:has(#r > option[value="30"]:checked) { --rr: 30; }
+    .game:has(#r > option[value="31"]:checked) { --rr: 31; }
+    .game:has(#r > option[value="32"]:checked) { --rr: 32; }
+    .game:has(#r > option[value="33"]:checked) { --rr: 33; }
+    .game:has(#r > option[value="34"]:checked) { --rr: 34; }
+    .game:has(#r > option[value="35"]:checked) { --rr: 35; }
+    .game:has(#r > option[value="36"]:checked) { --rr: 36; }
+    .game:has(#r > option[value="37"]:checked) { --rr: 37; }
+    .game:has(#r > option[value="38"]:checked) { --rr: 38; }
+    .game:has(#r > option[value="39"]:checked) { --rr: 39; }
+    .game:has(#r > option[value="40"]:checked) { --rr: 40; }
+    .game:has(#r > option[value="41"]:checked) { --rr: 41; }
+    .game:has(#r > option[value="42"]:checked) { --rr: 42; }
+    .game:has(#r > option[value="43"]:checked) { --rr: 43; }
+    .game:has(#r > option[value="44"]:checked) { --rr: 44; }
+    .game:has(#r > option[value="45"]:checked) { --rr: 45; }
+    .game:has(#r > option[value="46"]:checked) { --rr: 46; }
+    .game:has(#r > option[value="47"]:checked) { --rr: 47; }
+    .game:has(#r > option[value="48"]:checked) { --rr: 48; }
+    .game:has(#r > option[value="49"]:checked) { --rr: 49; }
+    .game:has(#r > option[value="50"]:checked) { --rr: 50; }
+    .game:has(#r > option[value="51"]:checked) { --rr: 51; }
+    .game:has(#r > option[value="52"]:checked) { --rr: 52; }
+    .game:has(#r > option[value="53"]:checked) { --rr: 53; }
+    .game:has(#r > option[value="54"]:checked) { --rr: 54; }
+    .game:has(#r > option[value="55"]:checked) { --rr: 55; }
+    .game:has(#r > option[value="56"]:checked) { --rr: 56; }
+    .game:has(#r > option[value="57"]:checked) { --rr: 57; }
+    .game:has(#r > option[value="58"]:checked) { --rr: 58; }
+    .game:has(#r > option[value="59"]:checked) { --rr: 59; }
+    .game:has(#r > option[value="60"]:checked) { --rr: 60; }
+    .game:has(#r > option[value="61"]:checked) { --rr: 61; }
+    .game:has(#r > option[value="62"]:checked) { --rr: 62; }
+    .game:has(#r > option[value="63"]:checked) { --rr: 63; }
+    .game:has(#r > option[value="64"]:checked) { --rr: 64; }
+    .game:has(#r > option[value="65"]:checked) { --rr: 65; }
+    .game:has(#r > option[value="66"]:checked) { --rr: 66; }
+    .game:has(#r > option[value="67"]:checked) { --rr: 67; }
+    .game:has(#r > option[value="68"]:checked) { --rr: 68; }
+    .game:has(#r > option[value="69"]:checked) { --rr: 69; }
+    .game:has(#r > option[value="70"]:checked) { --rr: 70; }
+    .game:has(#r > option[value="71"]:checked) { --rr: 71; }
+    .game:has(#r > option[value="72"]:checked) { --rr: 72; }
+    .game:has(#r > option[value="73"]:checked) { --rr: 73; }
+    .game:has(#r > option[value="74"]:checked) { --rr: 74; }
+    .game:has(#r > option[value="75"]:checked) { --rr: 75; }
+    .game:has(#r > option[value="76"]:checked) { --rr: 76; }
+    .game:has(#r > option[value="77"]:checked) { --rr: 77; }
+    .game:has(#r > option[value="78"]:checked) { --rr: 78; }
+    .game:has(#r > option[value="79"]:checked) { --rr: 79; }
+    .game:has(#r > option[value="80"]:checked) { --rr: 80; }
+    .game:has(#r > option[value="81"]:checked) { --rr: 81; }
+    .game:has(#r > option[value="82"]:checked) { --rr: 82; }
+    .game:has(#r > option[value="83"]:checked) { --rr: 83; }
+    .game:has(#r > option[value="84"]:checked) { --rr: 84; }
+    .game:has(#r > option[value="85"]:checked) { --rr: 85; }
+    .game:has(#r > option[value="86"]:checked) { --rr: 86; }
+    .game:has(#r > option[value="87"]:checked) { --rr: 87; }
+    .game:has(#r > option[value="88"]:checked) { --rr: 88; }
+    .game:has(#r > option[value="89"]:checked) { --rr: 89; }
+    .game:has(#r > option[value="90"]:checked) { --rr: 90; }
+    .game:has(#r > option[value="91"]:checked) { --rr: 91; }
+    .game:has(#r > option[value="92"]:checked) { --rr: 92; }
+    .game:has(#r > option[value="93"]:checked) { --rr: 93; }
+    .game:has(#r > option[value="94"]:checked) { --rr: 94; }
+    .game:has(#r > option[value="95"]:checked) { --rr: 95; }
+    .game:has(#r > option[value="96"]:checked) { --rr: 96; }
+    .game:has(#r > option[value="97"]:checked) { --rr: 97; }
+    .game:has(#r > option[value="98"]:checked) { --rr: 98; }
+    .game:has(#r > option[value="99"]:checked) { --rr: 99; }
+    .game:has(#r > option[value="100"]:checked) { --rr: 100; }
+    .game:has(#r > option[value="101"]:checked) { --rr: 101; }
+    .game:has(#r > option[value="102"]:checked) { --rr: 102; }
+    .game:has(#r > option[value="103"]:checked) { --rr: 103; }
+    .game:has(#r > option[value="104"]:checked) { --rr: 104; }
+    .game:has(#r > option[value="105"]:checked) { --rr: 105; }
+    .game:has(#r > option[value="106"]:checked) { --rr: 106; }
+    .game:has(#r > option[value="107"]:checked) { --rr: 107; }
+    .game:has(#r > option[value="108"]:checked) { --rr: 108; }
+    .game:has(#r > option[value="109"]:checked) { --rr: 109; }
+    .game:has(#r > option[value="110"]:checked) { --rr: 110; }
+    .game:has(#r > option[value="111"]:checked) { --rr: 111; }
+    .game:has(#r > option[value="112"]:checked) { --rr: 112; }
+    .game:has(#r > option[value="113"]:checked) { --rr: 113; }
+    .game:has(#r > option[value="114"]:checked) { --rr: 114; }
+    .game:has(#r > option[value="115"]:checked) { --rr: 115; }
+    .game:has(#r > option[value="116"]:checked) { --rr: 116; }
+    .game:has(#r > option[value="117"]:checked) { --rr: 117; }
+    .game:has(#r > option[value="118"]:checked) { --rr: 118; }
+    .game:has(#r > option[value="119"]:checked) { --rr: 119; }
+    .game:has(#r > option[value="120"]:checked) { --rr: 120; }
+    .game:has(#r > option[value="121"]:checked) { --rr: 121; }
+    .game:has(#r > option[value="122"]:checked) { --rr: 122; }
+    .game:has(#r > option[value="123"]:checked) { --rr: 123; }
+    .game:has(#r > option[value="124"]:checked) { --rr: 124; }
+    .game:has(#r > option[value="125"]:checked) { --rr: 125; }
+    .game:has(#r > option[value="126"]:checked) { --rr: 126; }
+    .game:has(#r > option[value="127"]:checked) { --rr: 127; }
+    .game:has(#r > option[value="128"]:checked) { --rr: 128; }
+    .game:has(#r > option[value="129"]:checked) { --rr: 129; }
+    .game:has(#r > option[value="130"]:checked) { --rr: 130; }
+    .game:has(#r > option[value="131"]:checked) { --rr: 131; }
+    .game:has(#r > option[value="132"]:checked) { --rr: 132; }
+    .game:has(#r > option[value="133"]:checked) { --rr: 133; }
+    .game:has(#r > option[value="134"]:checked) { --rr: 134; }
+    .game:has(#r > option[value="135"]:checked) { --rr: 135; }
+    .game:has(#r > option[value="136"]:checked) { --rr: 136; }
+    .game:has(#r > option[value="137"]:checked) { --rr: 137; }
+    .game:has(#r > option[value="138"]:checked) { --rr: 138; }
+    .game:has(#r > option[value="139"]:checked) { --rr: 139; }
+    .game:has(#r > option[value="140"]:checked) { --rr: 140; }
+    .game:has(#r > option[value="141"]:checked) { --rr: 141; }
+    .game:has(#r > option[value="142"]:checked) { --rr: 142; }
+    .game:has(#r > option[value="143"]:checked) { --rr: 143; }
+    .game:has(#r > option[value="144"]:checked) { --rr: 144; }
+    .game:has(#r > option[value="145"]:checked) { --rr: 145; }
+    .game:has(#r > option[value="146"]:checked) { --rr: 146; }
+    .game:has(#r > option[value="147"]:checked) { --rr: 147; }
+    .game:has(#r > option[value="148"]:checked) { --rr: 148; }
+    .game:has(#r > option[value="149"]:checked) { --rr: 149; }
+    .game:has(#r > option[value="150"]:checked) { --rr: 150; }
+    .game:has(#r > option[value="151"]:checked) { --rr: 151; }
+    .game:has(#r > option[value="152"]:checked) { --rr: 152; }
+    .game:has(#r > option[value="153"]:checked) { --rr: 153; }
+    .game:has(#r > option[value="154"]:checked) { --rr: 154; }
+    .game:has(#r > option[value="155"]:checked) { --rr: 155; }
+    .game:has(#r > option[value="156"]:checked) { --rr: 156; }
+    .game:has(#r > option[value="157"]:checked) { --rr: 157; }
+    .game:has(#r > option[value="158"]:checked) { --rr: 158; }
+    .game:has(#r > option[value="159"]:checked) { --rr: 159; }
+    .game:has(#r > option[value="160"]:checked) { --rr: 160; }
+    .game:has(#r > option[value="161"]:checked) { --rr: 161; }
+    .game:has(#r > option[value="162"]:checked) { --rr: 162; }
+    .game:has(#r > option[value="163"]:checked) { --rr: 163; }
+    .game:has(#r > option[value="164"]:checked) { --rr: 164; }
+    .game:has(#r > option[value="165"]:checked) { --rr: 165; }
+    .game:has(#r > option[value="166"]:checked) { --rr: 166; }
+    .game:has(#r > option[value="167"]:checked) { --rr: 167; }
+    .game:has(#r > option[value="168"]:checked) { --rr: 168; }
+    .game:has(#r > option[value="169"]:checked) { --rr: 169; }
+    .game:has(#r > option[value="170"]:checked) { --rr: 170; }
+    .game:has(#r > option[value="171"]:checked) { --rr: 171; }
+    .game:has(#r > option[value="172"]:checked) { --rr: 172; }
+    .game:has(#r > option[value="173"]:checked) { --rr: 173; }
+    .game:has(#r > option[value="174"]:checked) { --rr: 174; }
+    .game:has(#r > option[value="175"]:checked) { --rr: 175; }
+    .game:has(#r > option[value="176"]:checked) { --rr: 176; }
+    .game:has(#r > option[value="177"]:checked) { --rr: 177; }
+    .game:has(#r > option[value="178"]:checked) { --rr: 178; }
+    .game:has(#r > option[value="179"]:checked) { --rr: 179; }
+    .game:has(#r > option[value="180"]:checked) { --rr: 180; }
+    .game:has(#r > option[value="181"]:checked) { --rr: 181; }
+    .game:has(#r > option[value="182"]:checked) { --rr: 182; }
+    .game:has(#r > option[value="183"]:checked) { --rr: 183; }
+    .game:has(#r > option[value="184"]:checked) { --rr: 184; }
+    .game:has(#r > option[value="185"]:checked) { --rr: 185; }
+    .game:has(#r > option[value="186"]:checked) { --rr: 186; }
+    .game:has(#r > option[value="187"]:checked) { --rr: 187; }
+    .game:has(#r > option[value="188"]:checked) { --rr: 188; }
+    .game:has(#r > option[value="189"]:checked) { --rr: 189; }
+    .game:has(#r > option[value="190"]:checked) { --rr: 190; }
+    .game:has(#r > option[value="191"]:checked) { --rr: 191; }
+    .game:has(#r > option[value="192"]:checked) { --rr: 192; }
+    .game:has(#r > option[value="193"]:checked) { --rr: 193; }
+    .game:has(#r > option[value="194"]:checked) { --rr: 194; }
+    .game:has(#r > option[value="195"]:checked) { --rr: 195; }
+    .game:has(#r > option[value="196"]:checked) { --rr: 196; }
+    .game:has(#r > option[value="197"]:checked) { --rr: 197; }
+    .game:has(#r > option[value="198"]:checked) { --rr: 198; }
+    .game:has(#r > option[value="199"]:checked) { --rr: 199; }
+    .game:has(#r > option[value="200"]:checked) { --rr: 200; }
+    .game:has(#r > option[value="201"]:checked) { --rr: 201; }
+    .game:has(#r > option[value="202"]:checked) { --rr: 202; }
+    .game:has(#r > option[value="203"]:checked) { --rr: 203; }
+    .game:has(#r > option[value="204"]:checked) { --rr: 204; }
+    .game:has(#r > option[value="205"]:checked) { --rr: 205; }
+    .game:has(#r > option[value="206"]:checked) { --rr: 206; }
+    .game:has(#r > option[value="207"]:checked) { --rr: 207; }
+    .game:has(#r > option[value="208"]:checked) { --rr: 208; }
+    .game:has(#r > option[value="209"]:checked) { --rr: 209; }
+    .game:has(#r > option[value="210"]:checked) { --rr: 210; }
+    .game:has(#r > option[value="211"]:checked) { --rr: 211; }
+    .game:has(#r > option[value="212"]:checked) { --rr: 212; }
+    .game:has(#r > option[value="213"]:checked) { --rr: 213; }
+    .game:has(#r > option[value="214"]:checked) { --rr: 214; }
+    .game:has(#r > option[value="215"]:checked) { --rr: 215; }
+    .game:has(#r > option[value="216"]:checked) { --rr: 216; }
+    .game:has(#r > option[value="217"]:checked) { --rr: 217; }
+    .game:has(#r > option[value="218"]:checked) { --rr: 218; }
+    .game:has(#r > option[value="219"]:checked) { --rr: 219; }
+    .game:has(#r > option[value="220"]:checked) { --rr: 220; }
+    .game:has(#r > option[value="221"]:checked) { --rr: 221; }
+    .game:has(#r > option[value="222"]:checked) { --rr: 222; }
+    .game:has(#r > option[value="223"]:checked) { --rr: 223; }
+    .game:has(#r > option[value="224"]:checked) { --rr: 224; }
+    .game:has(#r > option[value="225"]:checked) { --rr: 225; }
+    .game:has(#r > option[value="226"]:checked) { --rr: 226; }
+    .game:has(#r > option[value="227"]:checked) { --rr: 227; }
+    .game:has(#r > option[value="228"]:checked) { --rr: 228; }
+    .game:has(#r > option[value="229"]:checked) { --rr: 229; }
+    .game:has(#r > option[value="230"]:checked) { --rr: 230; }
+    .game:has(#r > option[value="231"]:checked) { --rr: 231; }
+    .game:has(#r > option[value="232"]:checked) { --rr: 232; }
+    .game:has(#r > option[value="233"]:checked) { --rr: 233; }
+    .game:has(#r > option[value="234"]:checked) { --rr: 234; }
+    .game:has(#r > option[value="235"]:checked) { --rr: 235; }
+    .game:has(#r > option[value="236"]:checked) { --rr: 236; }
+    .game:has(#r > option[value="237"]:checked) { --rr: 237; }
+    .game:has(#r > option[value="238"]:checked) { --rr: 238; }
+    .game:has(#r > option[value="239"]:checked) { --rr: 239; }
+    .game:has(#r > option[value="240"]:checked) { --rr: 240; }
+    .game:has(#r > option[value="241"]:checked) { --rr: 241; }
+    .game:has(#r > option[value="242"]:checked) { --rr: 242; }
+    .game:has(#r > option[value="243"]:checked) { --rr: 243; }
+    .game:has(#r > option[value="244"]:checked) { --rr: 244; }
+    .game:has(#r > option[value="245"]:checked) { --rr: 245; }
+    .game:has(#r > option[value="246"]:checked) { --rr: 246; }
+    .game:has(#r > option[value="247"]:checked) { --rr: 247; }
+    .game:has(#r > option[value="248"]:checked) { --rr: 248; }
+    .game:has(#r > option[value="249"]:checked) { --rr: 249; }
+    .game:has(#r > option[value="250"]:checked) { --rr: 250; }
+    .game:has(#r > option[value="251"]:checked) { --rr: 251; }
+    .game:has(#r > option[value="252"]:checked) { --rr: 252; }
+    .game:has(#r > option[value="253"]:checked) { --rr: 253; }
+    .game:has(#r > option[value="254"]:checked) { --rr: 254; }
+    .game:has(#r > option[value="255"]:checked) { --rr: 255; }
+    .game:has(#g > option[value="0"]:checked) { --rg: 0; }
+    .game:has(#g > option[value="1"]:checked) { --rg: 1; }
+    .game:has(#g > option[value="2"]:checked) { --rg: 2; }
+    .game:has(#g > option[value="3"]:checked) { --rg: 3; }
+    .game:has(#g > option[value="4"]:checked) { --rg: 4; }
+    .game:has(#g > option[value="5"]:checked) { --rg: 5; }
+    .game:has(#g > option[value="6"]:checked) { --rg: 6; }
+    .game:has(#g > option[value="7"]:checked) { --rg: 7; }
+    .game:has(#g > option[value="8"]:checked) { --rg: 8; }
+    .game:has(#g > option[value="9"]:checked) { --rg: 9; }
+    .game:has(#g > option[value="10"]:checked) { --rg: 10; }
+    .game:has(#g > option[value="11"]:checked) { --rg: 11; }
+    .game:has(#g > option[value="12"]:checked) { --rg: 12; }
+    .game:has(#g > option[value="13"]:checked) { --rg: 13; }
+    .game:has(#g > option[value="14"]:checked) { --rg: 14; }
+    .game:has(#g > option[value="15"]:checked) { --rg: 15; }
+    .game:has(#g > option[value="16"]:checked) { --rg: 16; }
+    .game:has(#g > option[value="17"]:checked) { --rg: 17; }
+    .game:has(#g > option[value="18"]:checked) { --rg: 18; }
+    .game:has(#g > option[value="19"]:checked) { --rg: 19; }
+    .game:has(#g > option[value="20"]:checked) { --rg: 20; }
+    .game:has(#g > option[value="21"]:checked) { --rg: 21; }
+    .game:has(#g > option[value="22"]:checked) { --rg: 22; }
+    .game:has(#g > option[value="23"]:checked) { --rg: 23; }
+    .game:has(#g > option[value="24"]:checked) { --rg: 24; }
+    .game:has(#g > option[value="25"]:checked) { --rg: 25; }
+    .game:has(#g > option[value="26"]:checked) { --rg: 26; }
+    .game:has(#g > option[value="27"]:checked) { --rg: 27; }
+    .game:has(#g > option[value="28"]:checked) { --rg: 28; }
+    .game:has(#g > option[value="29"]:checked) { --rg: 29; }
+    .game:has(#g > option[value="30"]:checked) { --rg: 30; }
+    .game:has(#g > option[value="31"]:checked) { --rg: 31; }
+    .game:has(#g > option[value="32"]:checked) { --rg: 32; }
+    .game:has(#g > option[value="33"]:checked) { --rg: 33; }
+    .game:has(#g > option[value="34"]:checked) { --rg: 34; }
+    .game:has(#g > option[value="35"]:checked) { --rg: 35; }
+    .game:has(#g > option[value="36"]:checked) { --rg: 36; }
+    .game:has(#g > option[value="37"]:checked) { --rg: 37; }
+    .game:has(#g > option[value="38"]:checked) { --rg: 38; }
+    .game:has(#g > option[value="39"]:checked) { --rg: 39; }
+    .game:has(#g > option[value="40"]:checked) { --rg: 40; }
+    .game:has(#g > option[value="41"]:checked) { --rg: 41; }
+    .game:has(#g > option[value="42"]:checked) { --rg: 42; }
+    .game:has(#g > option[value="43"]:checked) { --rg: 43; }
+    .game:has(#g > option[value="44"]:checked) { --rg: 44; }
+    .game:has(#g > option[value="45"]:checked) { --rg: 45; }
+    .game:has(#g > option[value="46"]:checked) { --rg: 46; }
+    .game:has(#g > option[value="47"]:checked) { --rg: 47; }
+    .game:has(#g > option[value="48"]:checked) { --rg: 48; }
+    .game:has(#g > option[value="49"]:checked) { --rg: 49; }
+    .game:has(#g > option[value="50"]:checked) { --rg: 50; }
+    .game:has(#g > option[value="51"]:checked) { --rg: 51; }
+    .game:has(#g > option[value="52"]:checked) { --rg: 52; }
+    .game:has(#g > option[value="53"]:checked) { --rg: 53; }
+    .game:has(#g > option[value="54"]:checked) { --rg: 54; }
+    .game:has(#g > option[value="55"]:checked) { --rg: 55; }
+    .game:has(#g > option[value="56"]:checked) { --rg: 56; }
+    .game:has(#g > option[value="57"]:checked) { --rg: 57; }
+    .game:has(#g > option[value="58"]:checked) { --rg: 58; }
+    .game:has(#g > option[value="59"]:checked) { --rg: 59; }
+    .game:has(#g > option[value="60"]:checked) { --rg: 60; }
+    .game:has(#g > option[value="61"]:checked) { --rg: 61; }
+    .game:has(#g > option[value="62"]:checked) { --rg: 62; }
+    .game:has(#g > option[value="63"]:checked) { --rg: 63; }
+    .game:has(#g > option[value="64"]:checked) { --rg: 64; }
+    .game:has(#g > option[value="65"]:checked) { --rg: 65; }
+    .game:has(#g > option[value="66"]:checked) { --rg: 66; }
+    .game:has(#g > option[value="67"]:checked) { --rg: 67; }
+    .game:has(#g > option[value="68"]:checked) { --rg: 68; }
+    .game:has(#g > option[value="69"]:checked) { --rg: 69; }
+    .game:has(#g > option[value="70"]:checked) { --rg: 70; }
+    .game:has(#g > option[value="71"]:checked) { --rg: 71; }
+    .game:has(#g > option[value="72"]:checked) { --rg: 72; }
+    .game:has(#g > option[value="73"]:checked) { --rg: 73; }
+    .game:has(#g > option[value="74"]:checked) { --rg: 74; }
+    .game:has(#g > option[value="75"]:checked) { --rg: 75; }
+    .game:has(#g > option[value="76"]:checked) { --rg: 76; }
+    .game:has(#g > option[value="77"]:checked) { --rg: 77; }
+    .game:has(#g > option[value="78"]:checked) { --rg: 78; }
+    .game:has(#g > option[value="79"]:checked) { --rg: 79; }
+    .game:has(#g > option[value="80"]:checked) { --rg: 80; }
+    .game:has(#g > option[value="81"]:checked) { --rg: 81; }
+    .game:has(#g > option[value="82"]:checked) { --rg: 82; }
+    .game:has(#g > option[value="83"]:checked) { --rg: 83; }
+    .game:has(#g > option[value="84"]:checked) { --rg: 84; }
+    .game:has(#g > option[value="85"]:checked) { --rg: 85; }
+    .game:has(#g > option[value="86"]:checked) { --rg: 86; }
+    .game:has(#g > option[value="87"]:checked) { --rg: 87; }
+    .game:has(#g > option[value="88"]:checked) { --rg: 88; }
+    .game:has(#g > option[value="89"]:checked) { --rg: 89; }
+    .game:has(#g > option[value="90"]:checked) { --rg: 90; }
+    .game:has(#g > option[value="91"]:checked) { --rg: 91; }
+    .game:has(#g > option[value="92"]:checked) { --rg: 92; }
+    .game:has(#g > option[value="93"]:checked) { --rg: 93; }
+    .game:has(#g > option[value="94"]:checked) { --rg: 94; }
+    .game:has(#g > option[value="95"]:checked) { --rg: 95; }
+    .game:has(#g > option[value="96"]:checked) { --rg: 96; }
+    .game:has(#g > option[value="97"]:checked) { --rg: 97; }
+    .game:has(#g > option[value="98"]:checked) { --rg: 98; }
+    .game:has(#g > option[value="99"]:checked) { --rg: 99; }
+    .game:has(#g > option[value="100"]:checked) { --rg: 100; }
+    .game:has(#g > option[value="101"]:checked) { --rg: 101; }
+    .game:has(#g > option[value="102"]:checked) { --rg: 102; }
+    .game:has(#g > option[value="103"]:checked) { --rg: 103; }
+    .game:has(#g > option[value="104"]:checked) { --rg: 104; }
+    .game:has(#g > option[value="105"]:checked) { --rg: 105; }
+    .game:has(#g > option[value="106"]:checked) { --rg: 106; }
+    .game:has(#g > option[value="107"]:checked) { --rg: 107; }
+    .game:has(#g > option[value="108"]:checked) { --rg: 108; }
+    .game:has(#g > option[value="109"]:checked) { --rg: 109; }
+    .game:has(#g > option[value="110"]:checked) { --rg: 110; }
+    .game:has(#g > option[value="111"]:checked) { --rg: 111; }
+    .game:has(#g > option[value="112"]:checked) { --rg: 112; }
+    .game:has(#g > option[value="113"]:checked) { --rg: 113; }
+    .game:has(#g > option[value="114"]:checked) { --rg: 114; }
+    .game:has(#g > option[value="115"]:checked) { --rg: 115; }
+    .game:has(#g > option[value="116"]:checked) { --rg: 116; }
+    .game:has(#g > option[value="117"]:checked) { --rg: 117; }
+    .game:has(#g > option[value="118"]:checked) { --rg: 118; }
+    .game:has(#g > option[value="119"]:checked) { --rg: 119; }
+    .game:has(#g > option[value="120"]:checked) { --rg: 120; }
+    .game:has(#g > option[value="121"]:checked) { --rg: 121; }
+    .game:has(#g > option[value="122"]:checked) { --rg: 122; }
+    .game:has(#g > option[value="123"]:checked) { --rg: 123; }
+    .game:has(#g > option[value="124"]:checked) { --rg: 124; }
+    .game:has(#g > option[value="125"]:checked) { --rg: 125; }
+    .game:has(#g > option[value="126"]:checked) { --rg: 126; }
+    .game:has(#g > option[value="127"]:checked) { --rg: 127; }
+    .game:has(#g > option[value="128"]:checked) { --rg: 128; }
+    .game:has(#g > option[value="129"]:checked) { --rg: 129; }
+    .game:has(#g > option[value="130"]:checked) { --rg: 130; }
+    .game:has(#g > option[value="131"]:checked) { --rg: 131; }
+    .game:has(#g > option[value="132"]:checked) { --rg: 132; }
+    .game:has(#g > option[value="133"]:checked) { --rg: 133; }
+    .game:has(#g > option[value="134"]:checked) { --rg: 134; }
+    .game:has(#g > option[value="135"]:checked) { --rg: 135; }
+    .game:has(#g > option[value="136"]:checked) { --rg: 136; }
+    .game:has(#g > option[value="137"]:checked) { --rg: 137; }
+    .game:has(#g > option[value="138"]:checked) { --rg: 138; }
+    .game:has(#g > option[value="139"]:checked) { --rg: 139; }
+    .game:has(#g > option[value="140"]:checked) { --rg: 140; }
+    .game:has(#g > option[value="141"]:checked) { --rg: 141; }
+    .game:has(#g > option[value="142"]:checked) { --rg: 142; }
+    .game:has(#g > option[value="143"]:checked) { --rg: 143; }
+    .game:has(#g > option[value="144"]:checked) { --rg: 144; }
+    .game:has(#g > option[value="145"]:checked) { --rg: 145; }
+    .game:has(#g > option[value="146"]:checked) { --rg: 146; }
+    .game:has(#g > option[value="147"]:checked) { --rg: 147; }
+    .game:has(#g > option[value="148"]:checked) { --rg: 148; }
+    .game:has(#g > option[value="149"]:checked) { --rg: 149; }
+    .game:has(#g > option[value="150"]:checked) { --rg: 150; }
+    .game:has(#g > option[value="151"]:checked) { --rg: 151; }
+    .game:has(#g > option[value="152"]:checked) { --rg: 152; }
+    .game:has(#g > option[value="153"]:checked) { --rg: 153; }
+    .game:has(#g > option[value="154"]:checked) { --rg: 154; }
+    .game:has(#g > option[value="155"]:checked) { --rg: 155; }
+    .game:has(#g > option[value="156"]:checked) { --rg: 156; }
+    .game:has(#g > option[value="157"]:checked) { --rg: 157; }
+    .game:has(#g > option[value="158"]:checked) { --rg: 158; }
+    .game:has(#g > option[value="159"]:checked) { --rg: 159; }
+    .game:has(#g > option[value="160"]:checked) { --rg: 160; }
+    .game:has(#g > option[value="161"]:checked) { --rg: 161; }
+    .game:has(#g > option[value="162"]:checked) { --rg: 162; }
+    .game:has(#g > option[value="163"]:checked) { --rg: 163; }
+    .game:has(#g > option[value="164"]:checked) { --rg: 164; }
+    .game:has(#g > option[value="165"]:checked) { --rg: 165; }
+    .game:has(#g > option[value="166"]:checked) { --rg: 166; }
+    .game:has(#g > option[value="167"]:checked) { --rg: 167; }
+    .game:has(#g > option[value="168"]:checked) { --rg: 168; }
+    .game:has(#g > option[value="169"]:checked) { --rg: 169; }
+    .game:has(#g > option[value="170"]:checked) { --rg: 170; }
+    .game:has(#g > option[value="171"]:checked) { --rg: 171; }
+    .game:has(#g > option[value="172"]:checked) { --rg: 172; }
+    .game:has(#g > option[value="173"]:checked) { --rg: 173; }
+    .game:has(#g > option[value="174"]:checked) { --rg: 174; }
+    .game:has(#g > option[value="175"]:checked) { --rg: 175; }
+    .game:has(#g > option[value="176"]:checked) { --rg: 176; }
+    .game:has(#g > option[value="177"]:checked) { --rg: 177; }
+    .game:has(#g > option[value="178"]:checked) { --rg: 178; }
+    .game:has(#g > option[value="179"]:checked) { --rg: 179; }
+    .game:has(#g > option[value="180"]:checked) { --rg: 180; }
+    .game:has(#g > option[value="181"]:checked) { --rg: 181; }
+    .game:has(#g > option[value="182"]:checked) { --rg: 182; }
+    .game:has(#g > option[value="183"]:checked) { --rg: 183; }
+    .game:has(#g > option[value="184"]:checked) { --rg: 184; }
+    .game:has(#g > option[value="185"]:checked) { --rg: 185; }
+    .game:has(#g > option[value="186"]:checked) { --rg: 186; }
+    .game:has(#g > option[value="187"]:checked) { --rg: 187; }
+    .game:has(#g > option[value="188"]:checked) { --rg: 188; }
+    .game:has(#g > option[value="189"]:checked) { --rg: 189; }
+    .game:has(#g > option[value="190"]:checked) { --rg: 190; }
+    .game:has(#g > option[value="191"]:checked) { --rg: 191; }
+    .game:has(#g > option[value="192"]:checked) { --rg: 192; }
+    .game:has(#g > option[value="193"]:checked) { --rg: 193; }
+    .game:has(#g > option[value="194"]:checked) { --rg: 194; }
+    .game:has(#g > option[value="195"]:checked) { --rg: 195; }
+    .game:has(#g > option[value="196"]:checked) { --rg: 196; }
+    .game:has(#g > option[value="197"]:checked) { --rg: 197; }
+    .game:has(#g > option[value="198"]:checked) { --rg: 198; }
+    .game:has(#g > option[value="199"]:checked) { --rg: 199; }
+    .game:has(#g > option[value="200"]:checked) { --rg: 200; }
+    .game:has(#g > option[value="201"]:checked) { --rg: 201; }
+    .game:has(#g > option[value="202"]:checked) { --rg: 202; }
+    .game:has(#g > option[value="203"]:checked) { --rg: 203; }
+    .game:has(#g > option[value="204"]:checked) { --rg: 204; }
+    .game:has(#g > option[value="205"]:checked) { --rg: 205; }
+    .game:has(#g > option[value="206"]:checked) { --rg: 206; }
+    .game:has(#g > option[value="207"]:checked) { --rg: 207; }
+    .game:has(#g > option[value="208"]:checked) { --rg: 208; }
+    .game:has(#g > option[value="209"]:checked) { --rg: 209; }
+    .game:has(#g > option[value="210"]:checked) { --rg: 210; }
+    .game:has(#g > option[value="211"]:checked) { --rg: 211; }
+    .game:has(#g > option[value="212"]:checked) { --rg: 212; }
+    .game:has(#g > option[value="213"]:checked) { --rg: 213; }
+    .game:has(#g > option[value="214"]:checked) { --rg: 214; }
+    .game:has(#g > option[value="215"]:checked) { --rg: 215; }
+    .game:has(#g > option[value="216"]:checked) { --rg: 216; }
+    .game:has(#g > option[value="217"]:checked) { --rg: 217; }
+    .game:has(#g > option[value="218"]:checked) { --rg: 218; }
+    .game:has(#g > option[value="219"]:checked) { --rg: 219; }
+    .game:has(#g > option[value="220"]:checked) { --rg: 220; }
+    .game:has(#g > option[value="221"]:checked) { --rg: 221; }
+    .game:has(#g > option[value="222"]:checked) { --rg: 222; }
+    .game:has(#g > option[value="223"]:checked) { --rg: 223; }
+    .game:has(#g > option[value="224"]:checked) { --rg: 224; }
+    .game:has(#g > option[value="225"]:checked) { --rg: 225; }
+    .game:has(#g > option[value="226"]:checked) { --rg: 226; }
+    .game:has(#g > option[value="227"]:checked) { --rg: 227; }
+    .game:has(#g > option[value="228"]:checked) { --rg: 228; }
+    .game:has(#g > option[value="229"]:checked) { --rg: 229; }
+    .game:has(#g > option[value="230"]:checked) { --rg: 230; }
+    .game:has(#g > option[value="231"]:checked) { --rg: 231; }
+    .game:has(#g > option[value="232"]:checked) { --rg: 232; }
+    .game:has(#g > option[value="233"]:checked) { --rg: 233; }
+    .game:has(#g > option[value="234"]:checked) { --rg: 234; }
+    .game:has(#g > option[value="235"]:checked) { --rg: 235; }
+    .game:has(#g > option[value="236"]:checked) { --rg: 236; }
+    .game:has(#g > option[value="237"]:checked) { --rg: 237; }
+    .game:has(#g > option[value="238"]:checked) { --rg: 238; }
+    .game:has(#g > option[value="239"]:checked) { --rg: 239; }
+    .game:has(#g > option[value="240"]:checked) { --rg: 240; }
+    .game:has(#g > option[value="241"]:checked) { --rg: 241; }
+    .game:has(#g > option[value="242"]:checked) { --rg: 242; }
+    .game:has(#g > option[value="243"]:checked) { --rg: 243; }
+    .game:has(#g > option[value="244"]:checked) { --rg: 244; }
+    .game:has(#g > option[value="245"]:checked) { --rg: 245; }
+    .game:has(#g > option[value="246"]:checked) { --rg: 246; }
+    .game:has(#g > option[value="247"]:checked) { --rg: 247; }
+    .game:has(#g > option[value="248"]:checked) { --rg: 248; }
+    .game:has(#g > option[value="249"]:checked) { --rg: 249; }
+    .game:has(#g > option[value="250"]:checked) { --rg: 250; }
+    .game:has(#g > option[value="251"]:checked) { --rg: 251; }
+    .game:has(#g > option[value="252"]:checked) { --rg: 252; }
+    .game:has(#g > option[value="253"]:checked) { --rg: 253; }
+    .game:has(#g > option[value="254"]:checked) { --rg: 254; }
+    .game:has(#g > option[value="255"]:checked) { --rg: 255; }
+    .game:has(#b > option[value="0"]:checked) { --rb: 0; }
+    .game:has(#b > option[value="1"]:checked) { --rb: 1; }
+    .game:has(#b > option[value="2"]:checked) { --rb: 2; }
+    .game:has(#b > option[value="3"]:checked) { --rb: 3; }
+    .game:has(#b > option[value="4"]:checked) { --rb: 4; }
+    .game:has(#b > option[value="5"]:checked) { --rb: 5; }
+    .game:has(#b > option[value="6"]:checked) { --rb: 6; }
+    .game:has(#b > option[value="7"]:checked) { --rb: 7; }
+    .game:has(#b > option[value="8"]:checked) { --rb: 8; }
+    .game:has(#b > option[value="9"]:checked) { --rb: 9; }
+    .game:has(#b > option[value="10"]:checked) { --rb: 10; }
+    .game:has(#b > option[value="11"]:checked) { --rb: 11; }
+    .game:has(#b > option[value="12"]:checked) { --rb: 12; }
+    .game:has(#b > option[value="13"]:checked) { --rb: 13; }
+    .game:has(#b > option[value="14"]:checked) { --rb: 14; }
+    .game:has(#b > option[value="15"]:checked) { --rb: 15; }
+    .game:has(#b > option[value="16"]:checked) { --rb: 16; }
+    .game:has(#b > option[value="17"]:checked) { --rb: 17; }
+    .game:has(#b > option[value="18"]:checked) { --rb: 18; }
+    .game:has(#b > option[value="19"]:checked) { --rb: 19; }
+    .game:has(#b > option[value="20"]:checked) { --rb: 20; }
+    .game:has(#b > option[value="21"]:checked) { --rb: 21; }
+    .game:has(#b > option[value="22"]:checked) { --rb: 22; }
+    .game:has(#b > option[value="23"]:checked) { --rb: 23; }
+    .game:has(#b > option[value="24"]:checked) { --rb: 24; }
+    .game:has(#b > option[value="25"]:checked) { --rb: 25; }
+    .game:has(#b > option[value="26"]:checked) { --rb: 26; }
+    .game:has(#b > option[value="27"]:checked) { --rb: 27; }
+    .game:has(#b > option[value="28"]:checked) { --rb: 28; }
+    .game:has(#b > option[value="29"]:checked) { --rb: 29; }
+    .game:has(#b > option[value="30"]:checked) { --rb: 30; }
+    .game:has(#b > option[value="31"]:checked) { --rb: 31; }
+    .game:has(#b > option[value="32"]:checked) { --rb: 32; }
+    .game:has(#b > option[value="33"]:checked) { --rb: 33; }
+    .game:has(#b > option[value="34"]:checked) { --rb: 34; }
+    .game:has(#b > option[value="35"]:checked) { --rb: 35; }
+    .game:has(#b > option[value="36"]:checked) { --rb: 36; }
+    .game:has(#b > option[value="37"]:checked) { --rb: 37; }
+    .game:has(#b > option[value="38"]:checked) { --rb: 38; }
+    .game:has(#b > option[value="39"]:checked) { --rb: 39; }
+    .game:has(#b > option[value="40"]:checked) { --rb: 40; }
+    .game:has(#b > option[value="41"]:checked) { --rb: 41; }
+    .game:has(#b > option[value="42"]:checked) { --rb: 42; }
+    .game:has(#b > option[value="43"]:checked) { --rb: 43; }
+    .game:has(#b > option[value="44"]:checked) { --rb: 44; }
+    .game:has(#b > option[value="45"]:checked) { --rb: 45; }
+    .game:has(#b > option[value="46"]:checked) { --rb: 46; }
+    .game:has(#b > option[value="47"]:checked) { --rb: 47; }
+    .game:has(#b > option[value="48"]:checked) { --rb: 48; }
+    .game:has(#b > option[value="49"]:checked) { --rb: 49; }
+    .game:has(#b > option[value="50"]:checked) { --rb: 50; }
+    .game:has(#b > option[value="51"]:checked) { --rb: 51; }
+    .game:has(#b > option[value="52"]:checked) { --rb: 52; }
+    .game:has(#b > option[value="53"]:checked) { --rb: 53; }
+    .game:has(#b > option[value="54"]:checked) { --rb: 54; }
+    .game:has(#b > option[value="55"]:checked) { --rb: 55; }
+    .game:has(#b > option[value="56"]:checked) { --rb: 56; }
+    .game:has(#b > option[value="57"]:checked) { --rb: 57; }
+    .game:has(#b > option[value="58"]:checked) { --rb: 58; }
+    .game:has(#b > option[value="59"]:checked) { --rb: 59; }
+    .game:has(#b > option[value="60"]:checked) { --rb: 60; }
+    .game:has(#b > option[value="61"]:checked) { --rb: 61; }
+    .game:has(#b > option[value="62"]:checked) { --rb: 62; }
+    .game:has(#b > option[value="63"]:checked) { --rb: 63; }
+    .game:has(#b > option[value="64"]:checked) { --rb: 64; }
+    .game:has(#b > option[value="65"]:checked) { --rb: 65; }
+    .game:has(#b > option[value="66"]:checked) { --rb: 66; }
+    .game:has(#b > option[value="67"]:checked) { --rb: 67; }
+    .game:has(#b > option[value="68"]:checked) { --rb: 68; }
+    .game:has(#b > option[value="69"]:checked) { --rb: 69; }
+    .game:has(#b > option[value="70"]:checked) { --rb: 70; }
+    .game:has(#b > option[value="71"]:checked) { --rb: 71; }
+    .game:has(#b > option[value="72"]:checked) { --rb: 72; }
+    .game:has(#b > option[value="73"]:checked) { --rb: 73; }
+    .game:has(#b > option[value="74"]:checked) { --rb: 74; }
+    .game:has(#b > option[value="75"]:checked) { --rb: 75; }
+    .game:has(#b > option[value="76"]:checked) { --rb: 76; }
+    .game:has(#b > option[value="77"]:checked) { --rb: 77; }
+    .game:has(#b > option[value="78"]:checked) { --rb: 78; }
+    .game:has(#b > option[value="79"]:checked) { --rb: 79; }
+    .game:has(#b > option[value="80"]:checked) { --rb: 80; }
+    .game:has(#b > option[value="81"]:checked) { --rb: 81; }
+    .game:has(#b > option[value="82"]:checked) { --rb: 82; }
+    .game:has(#b > option[value="83"]:checked) { --rb: 83; }
+    .game:has(#b > option[value="84"]:checked) { --rb: 84; }
+    .game:has(#b > option[value="85"]:checked) { --rb: 85; }
+    .game:has(#b > option[value="86"]:checked) { --rb: 86; }
+    .game:has(#b > option[value="87"]:checked) { --rb: 87; }
+    .game:has(#b > option[value="88"]:checked) { --rb: 88; }
+    .game:has(#b > option[value="89"]:checked) { --rb: 89; }
+    .game:has(#b > option[value="90"]:checked) { --rb: 90; }
+    .game:has(#b > option[value="91"]:checked) { --rb: 91; }
+    .game:has(#b > option[value="92"]:checked) { --rb: 92; }
+    .game:has(#b > option[value="93"]:checked) { --rb: 93; }
+    .game:has(#b > option[value="94"]:checked) { --rb: 94; }
+    .game:has(#b > option[value="95"]:checked) { --rb: 95; }
+    .game:has(#b > option[value="96"]:checked) { --rb: 96; }
+    .game:has(#b > option[value="97"]:checked) { --rb: 97; }
+    .game:has(#b > option[value="98"]:checked) { --rb: 98; }
+    .game:has(#b > option[value="99"]:checked) { --rb: 99; }
+    .game:has(#b > option[value="100"]:checked) { --rb: 100; }
+    .game:has(#b > option[value="101"]:checked) { --rb: 101; }
+    .game:has(#b > option[value="102"]:checked) { --rb: 102; }
+    .game:has(#b > option[value="103"]:checked) { --rb: 103; }
+    .game:has(#b > option[value="104"]:checked) { --rb: 104; }
+    .game:has(#b > option[value="105"]:checked) { --rb: 105; }
+    .game:has(#b > option[value="106"]:checked) { --rb: 106; }
+    .game:has(#b > option[value="107"]:checked) { --rb: 107; }
+    .game:has(#b > option[value="108"]:checked) { --rb: 108; }
+    .game:has(#b > option[value="109"]:checked) { --rb: 109; }
+    .game:has(#b > option[value="110"]:checked) { --rb: 110; }
+    .game:has(#b > option[value="111"]:checked) { --rb: 111; }
+    .game:has(#b > option[value="112"]:checked) { --rb: 112; }
+    .game:has(#b > option[value="113"]:checked) { --rb: 113; }
+    .game:has(#b > option[value="114"]:checked) { --rb: 114; }
+    .game:has(#b > option[value="115"]:checked) { --rb: 115; }
+    .game:has(#b > option[value="116"]:checked) { --rb: 116; }
+    .game:has(#b > option[value="117"]:checked) { --rb: 117; }
+    .game:has(#b > option[value="118"]:checked) { --rb: 118; }
+    .game:has(#b > option[value="119"]:checked) { --rb: 119; }
+    .game:has(#b > option[value="120"]:checked) { --rb: 120; }
+    .game:has(#b > option[value="121"]:checked) { --rb: 121; }
+    .game:has(#b > option[value="122"]:checked) { --rb: 122; }
+    .game:has(#b > option[value="123"]:checked) { --rb: 123; }
+    .game:has(#b > option[value="124"]:checked) { --rb: 124; }
+    .game:has(#b > option[value="125"]:checked) { --rb: 125; }
+    .game:has(#b > option[value="126"]:checked) { --rb: 126; }
+    .game:has(#b > option[value="127"]:checked) { --rb: 127; }
+    .game:has(#b > option[value="128"]:checked) { --rb: 128; }
+    .game:has(#b > option[value="129"]:checked) { --rb: 129; }
+    .game:has(#b > option[value="130"]:checked) { --rb: 130; }
+    .game:has(#b > option[value="131"]:checked) { --rb: 131; }
+    .game:has(#b > option[value="132"]:checked) { --rb: 132; }
+    .game:has(#b > option[value="133"]:checked) { --rb: 133; }
+    .game:has(#b > option[value="134"]:checked) { --rb: 134; }
+    .game:has(#b > option[value="135"]:checked) { --rb: 135; }
+    .game:has(#b > option[value="136"]:checked) { --rb: 136; }
+    .game:has(#b > option[value="137"]:checked) { --rb: 137; }
+    .game:has(#b > option[value="138"]:checked) { --rb: 138; }
+    .game:has(#b > option[value="139"]:checked) { --rb: 139; }
+    .game:has(#b > option[value="140"]:checked) { --rb: 140; }
+    .game:has(#b > option[value="141"]:checked) { --rb: 141; }
+    .game:has(#b > option[value="142"]:checked) { --rb: 142; }
+    .game:has(#b > option[value="143"]:checked) { --rb: 143; }
+    .game:has(#b > option[value="144"]:checked) { --rb: 144; }
+    .game:has(#b > option[value="145"]:checked) { --rb: 145; }
+    .game:has(#b > option[value="146"]:checked) { --rb: 146; }
+    .game:has(#b > option[value="147"]:checked) { --rb: 147; }
+    .game:has(#b > option[value="148"]:checked) { --rb: 148; }
+    .game:has(#b > option[value="149"]:checked) { --rb: 149; }
+    .game:has(#b > option[value="150"]:checked) { --rb: 150; }
+    .game:has(#b > option[value="151"]:checked) { --rb: 151; }
+    .game:has(#b > option[value="152"]:checked) { --rb: 152; }
+    .game:has(#b > option[value="153"]:checked) { --rb: 153; }
+    .game:has(#b > option[value="154"]:checked) { --rb: 154; }
+    .game:has(#b > option[value="155"]:checked) { --rb: 155; }
+    .game:has(#b > option[value="156"]:checked) { --rb: 156; }
+    .game:has(#b > option[value="157"]:checked) { --rb: 157; }
+    .game:has(#b > option[value="158"]:checked) { --rb: 158; }
+    .game:has(#b > option[value="159"]:checked) { --rb: 159; }
+    .game:has(#b > option[value="160"]:checked) { --rb: 160; }
+    .game:has(#b > option[value="161"]:checked) { --rb: 161; }
+    .game:has(#b > option[value="162"]:checked) { --rb: 162; }
+    .game:has(#b > option[value="163"]:checked) { --rb: 163; }
+    .game:has(#b > option[value="164"]:checked) { --rb: 164; }
+    .game:has(#b > option[value="165"]:checked) { --rb: 165; }
+    .game:has(#b > option[value="166"]:checked) { --rb: 166; }
+    .game:has(#b > option[value="167"]:checked) { --rb: 167; }
+    .game:has(#b > option[value="168"]:checked) { --rb: 168; }
+    .game:has(#b > option[value="169"]:checked) { --rb: 169; }
+    .game:has(#b > option[value="170"]:checked) { --rb: 170; }
+    .game:has(#b > option[value="171"]:checked) { --rb: 171; }
+    .game:has(#b > option[value="172"]:checked) { --rb: 172; }
+    .game:has(#b > option[value="173"]:checked) { --rb: 173; }
+    .game:has(#b > option[value="174"]:checked) { --rb: 174; }
+    .game:has(#b > option[value="175"]:checked) { --rb: 175; }
+    .game:has(#b > option[value="176"]:checked) { --rb: 176; }
+    .game:has(#b > option[value="177"]:checked) { --rb: 177; }
+    .game:has(#b > option[value="178"]:checked) { --rb: 178; }
+    .game:has(#b > option[value="179"]:checked) { --rb: 179; }
+    .game:has(#b > option[value="180"]:checked) { --rb: 180; }
+    .game:has(#b > option[value="181"]:checked) { --rb: 181; }
+    .game:has(#b > option[value="182"]:checked) { --rb: 182; }
+    .game:has(#b > option[value="183"]:checked) { --rb: 183; }
+    .game:has(#b > option[value="184"]:checked) { --rb: 184; }
+    .game:has(#b > option[value="185"]:checked) { --rb: 185; }
+    .game:has(#b > option[value="186"]:checked) { --rb: 186; }
+    .game:has(#b > option[value="187"]:checked) { --rb: 187; }
+    .game:has(#b > option[value="188"]:checked) { --rb: 188; }
+    .game:has(#b > option[value="189"]:checked) { --rb: 189; }
+    .game:has(#b > option[value="190"]:checked) { --rb: 190; }
+    .game:has(#b > option[value="191"]:checked) { --rb: 191; }
+    .game:has(#b > option[value="192"]:checked) { --rb: 192; }
+    .game:has(#b > option[value="193"]:checked) { --rb: 193; }
+    .game:has(#b > option[value="194"]:checked) { --rb: 194; }
+    .game:has(#b > option[value="195"]:checked) { --rb: 195; }
+    .game:has(#b > option[value="196"]:checked) { --rb: 196; }
+    .game:has(#b > option[value="197"]:checked) { --rb: 197; }
+    .game:has(#b > option[value="198"]:checked) { --rb: 198; }
+    .game:has(#b > option[value="199"]:checked) { --rb: 199; }
+    .game:has(#b > option[value="200"]:checked) { --rb: 200; }
+    .game:has(#b > option[value="201"]:checked) { --rb: 201; }
+    .game:has(#b > option[value="202"]:checked) { --rb: 202; }
+    .game:has(#b > option[value="203"]:checked) { --rb: 203; }
+    .game:has(#b > option[value="204"]:checked) { --rb: 204; }
+    .game:has(#b > option[value="205"]:checked) { --rb: 205; }
+    .game:has(#b > option[value="206"]:checked) { --rb: 206; }
+    .game:has(#b > option[value="207"]:checked) { --rb: 207; }
+    .game:has(#b > option[value="208"]:checked) { --rb: 208; }
+    .game:has(#b > option[value="209"]:checked) { --rb: 209; }
+    .game:has(#b > option[value="210"]:checked) { --rb: 210; }
+    .game:has(#b > option[value="211"]:checked) { --rb: 211; }
+    .game:has(#b > option[value="212"]:checked) { --rb: 212; }
+    .game:has(#b > option[value="213"]:checked) { --rb: 213; }
+    .game:has(#b > option[value="214"]:checked) { --rb: 214; }
+    .game:has(#b > option[value="215"]:checked) { --rb: 215; }
+    .game:has(#b > option[value="216"]:checked) { --rb: 216; }
+    .game:has(#b > option[value="217"]:checked) { --rb: 217; }
+    .game:has(#b > option[value="218"]:checked) { --rb: 218; }
+    .game:has(#b > option[value="219"]:checked) { --rb: 219; }
+    .game:has(#b > option[value="220"]:checked) { --rb: 220; }
+    .game:has(#b > option[value="221"]:checked) { --rb: 221; }
+    .game:has(#b > option[value="222"]:checked) { --rb: 222; }
+    .game:has(#b > option[value="223"]:checked) { --rb: 223; }
+    .game:has(#b > option[value="224"]:checked) { --rb: 224; }
+    .game:has(#b > option[value="225"]:checked) { --rb: 225; }
+    .game:has(#b > option[value="226"]:checked) { --rb: 226; }
+    .game:has(#b > option[value="227"]:checked) { --rb: 227; }
+    .game:has(#b > option[value="228"]:checked) { --rb: 228; }
+    .game:has(#b > option[value="229"]:checked) { --rb: 229; }
+    .game:has(#b > option[value="230"]:checked) { --rb: 230; }
+    .game:has(#b > option[value="231"]:checked) { --rb: 231; }
+    .game:has(#b > option[value="232"]:checked) { --rb: 232; }
+    .game:has(#b > option[value="233"]:checked) { --rb: 233; }
+    .game:has(#b > option[value="234"]:checked) { --rb: 234; }
+    .game:has(#b > option[value="235"]:checked) { --rb: 235; }
+    .game:has(#b > option[value="236"]:checked) { --rb: 236; }
+    .game:has(#b > option[value="237"]:checked) { --rb: 237; }
+    .game:has(#b > option[value="238"]:checked) { --rb: 238; }
+    .game:has(#b > option[value="239"]:checked) { --rb: 239; }
+    .game:has(#b > option[value="240"]:checked) { --rb: 240; }
+    .game:has(#b > option[value="241"]:checked) { --rb: 241; }
+    .game:has(#b > option[value="242"]:checked) { --rb: 242; }
+    .game:has(#b > option[value="243"]:checked) { --rb: 243; }
+    .game:has(#b > option[value="244"]:checked) { --rb: 244; }
+    .game:has(#b > option[value="245"]:checked) { --rb: 245; }
+    .game:has(#b > option[value="246"]:checked) { --rb: 246; }
+    .game:has(#b > option[value="247"]:checked) { --rb: 247; }
+    .game:has(#b > option[value="248"]:checked) { --rb: 248; }
+    .game:has(#b > option[value="249"]:checked) { --rb: 249; }
+    .game:has(#b > option[value="250"]:checked) { --rb: 250; }
+    .game:has(#b > option[value="251"]:checked) { --rb: 251; }
+    .game:has(#b > option[value="252"]:checked) { --rb: 252; }
+    .game:has(#b > option[value="253"]:checked) { --rb: 253; }
+    .game:has(#b > option[value="254"]:checked) { --rb: 254; }
+    .game:has(#b > option[value="255"]:checked) { --rb: 255; }
+  </style>
+</head>
+<body>
+  <form class="game" autocomplete="off">
+    <input class="state" type="checkbox" id="start" />
+    <input class="state" type="checkbox" id="submit" />
+    <input class="state" type="radio" name="mode" id="mode-hex" checked />
+    <input class="state" type="radio" name="mode" id="mode-rgb" />
+
+    <div class="start-screen">
+      <h1>Guess the Color</h1>
+      <label class="btn" for="start">Get Color</label>
+    </div>
+
+    <div class="play-screen">
+      <h1>Guess the Color</h1>
+      <div class="swatch target-swatch" role="img" aria-label="Target color"></div>
+
+      <div class="mode-toggle" role="radiogroup" aria-label="Color format">
+        <label class="mode-option" for="mode-hex">Hex</label>
+        <label class="mode-option" for="mode-rgb">RGB</label>
+      </div>
+
+      <div class="field-group hex-fields" aria-label="Hex code fields">
+        <span class="prefix">#</span>
+        <select id="h1" aria-label="Hex digit 1">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+        <select id="h2" aria-label="Hex digit 2">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+        <select id="h3" aria-label="Hex digit 3">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+        <select id="h4" aria-label="Hex digit 4">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+        <select id="h5" aria-label="Hex digit 5">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+        <select id="h6" aria-label="Hex digit 6">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">A</option>
+            <option value="11">B</option>
+            <option value="12">C</option>
+            <option value="13">D</option>
+            <option value="14">E</option>
+            <option value="15">F</option>
+        </select>
+      </div>
+
+      <div class="field-group rgb-fields" aria-label="RGB fields">
+        <label class="rgb-field"><span>R</span>
+          <select id="r" aria-label="Red value">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+            <option value="16">16</option>
+            <option value="17">17</option>
+            <option value="18">18</option>
+            <option value="19">19</option>
+            <option value="20">20</option>
+            <option value="21">21</option>
+            <option value="22">22</option>
+            <option value="23">23</option>
+            <option value="24">24</option>
+            <option value="25">25</option>
+            <option value="26">26</option>
+            <option value="27">27</option>
+            <option value="28">28</option>
+            <option value="29">29</option>
+            <option value="30">30</option>
+            <option value="31">31</option>
+            <option value="32">32</option>
+            <option value="33">33</option>
+            <option value="34">34</option>
+            <option value="35">35</option>
+            <option value="36">36</option>
+            <option value="37">37</option>
+            <option value="38">38</option>
+            <option value="39">39</option>
+            <option value="40">40</option>
+            <option value="41">41</option>
+            <option value="42">42</option>
+            <option value="43">43</option>
+            <option value="44">44</option>
+            <option value="45">45</option>
+            <option value="46">46</option>
+            <option value="47">47</option>
+            <option value="48">48</option>
+            <option value="49">49</option>
+            <option value="50">50</option>
+            <option value="51">51</option>
+            <option value="52">52</option>
+            <option value="53">53</option>
+            <option value="54">54</option>
+            <option value="55">55</option>
+            <option value="56">56</option>
+            <option value="57">57</option>
+            <option value="58">58</option>
+            <option value="59">59</option>
+            <option value="60">60</option>
+            <option value="61">61</option>
+            <option value="62">62</option>
+            <option value="63">63</option>
+            <option value="64">64</option>
+            <option value="65">65</option>
+            <option value="66">66</option>
+            <option value="67">67</option>
+            <option value="68">68</option>
+            <option value="69">69</option>
+            <option value="70">70</option>
+            <option value="71">71</option>
+            <option value="72">72</option>
+            <option value="73">73</option>
+            <option value="74">74</option>
+            <option value="75">75</option>
+            <option value="76">76</option>
+            <option value="77">77</option>
+            <option value="78">78</option>
+            <option value="79">79</option>
+            <option value="80">80</option>
+            <option value="81">81</option>
+            <option value="82">82</option>
+            <option value="83">83</option>
+            <option value="84">84</option>
+            <option value="85">85</option>
+            <option value="86">86</option>
+            <option value="87">87</option>
+            <option value="88">88</option>
+            <option value="89">89</option>
+            <option value="90">90</option>
+            <option value="91">91</option>
+            <option value="92">92</option>
+            <option value="93">93</option>
+            <option value="94">94</option>
+            <option value="95">95</option>
+            <option value="96">96</option>
+            <option value="97">97</option>
+            <option value="98">98</option>
+            <option value="99">99</option>
+            <option value="100">100</option>
+            <option value="101">101</option>
+            <option value="102">102</option>
+            <option value="103">103</option>
+            <option value="104">104</option>
+            <option value="105">105</option>
+            <option value="106">106</option>
+            <option value="107">107</option>
+            <option value="108">108</option>
+            <option value="109">109</option>
+            <option value="110">110</option>
+            <option value="111">111</option>
+            <option value="112">112</option>
+            <option value="113">113</option>
+            <option value="114">114</option>
+            <option value="115">115</option>
+            <option value="116">116</option>
+            <option value="117">117</option>
+            <option value="118">118</option>
+            <option value="119">119</option>
+            <option value="120">120</option>
+            <option value="121">121</option>
+            <option value="122">122</option>
+            <option value="123">123</option>
+            <option value="124">124</option>
+            <option value="125">125</option>
+            <option value="126">126</option>
+            <option value="127">127</option>
+            <option value="128">128</option>
+            <option value="129">129</option>
+            <option value="130">130</option>
+            <option value="131">131</option>
+            <option value="132">132</option>
+            <option value="133">133</option>
+            <option value="134">134</option>
+            <option value="135">135</option>
+            <option value="136">136</option>
+            <option value="137">137</option>
+            <option value="138">138</option>
+            <option value="139">139</option>
+            <option value="140">140</option>
+            <option value="141">141</option>
+            <option value="142">142</option>
+            <option value="143">143</option>
+            <option value="144">144</option>
+            <option value="145">145</option>
+            <option value="146">146</option>
+            <option value="147">147</option>
+            <option value="148">148</option>
+            <option value="149">149</option>
+            <option value="150">150</option>
+            <option value="151">151</option>
+            <option value="152">152</option>
+            <option value="153">153</option>
+            <option value="154">154</option>
+            <option value="155">155</option>
+            <option value="156">156</option>
+            <option value="157">157</option>
+            <option value="158">158</option>
+            <option value="159">159</option>
+            <option value="160">160</option>
+            <option value="161">161</option>
+            <option value="162">162</option>
+            <option value="163">163</option>
+            <option value="164">164</option>
+            <option value="165">165</option>
+            <option value="166">166</option>
+            <option value="167">167</option>
+            <option value="168">168</option>
+            <option value="169">169</option>
+            <option value="170">170</option>
+            <option value="171">171</option>
+            <option value="172">172</option>
+            <option value="173">173</option>
+            <option value="174">174</option>
+            <option value="175">175</option>
+            <option value="176">176</option>
+            <option value="177">177</option>
+            <option value="178">178</option>
+            <option value="179">179</option>
+            <option value="180">180</option>
+            <option value="181">181</option>
+            <option value="182">182</option>
+            <option value="183">183</option>
+            <option value="184">184</option>
+            <option value="185">185</option>
+            <option value="186">186</option>
+            <option value="187">187</option>
+            <option value="188">188</option>
+            <option value="189">189</option>
+            <option value="190">190</option>
+            <option value="191">191</option>
+            <option value="192">192</option>
+            <option value="193">193</option>
+            <option value="194">194</option>
+            <option value="195">195</option>
+            <option value="196">196</option>
+            <option value="197">197</option>
+            <option value="198">198</option>
+            <option value="199">199</option>
+            <option value="200">200</option>
+            <option value="201">201</option>
+            <option value="202">202</option>
+            <option value="203">203</option>
+            <option value="204">204</option>
+            <option value="205">205</option>
+            <option value="206">206</option>
+            <option value="207">207</option>
+            <option value="208">208</option>
+            <option value="209">209</option>
+            <option value="210">210</option>
+            <option value="211">211</option>
+            <option value="212">212</option>
+            <option value="213">213</option>
+            <option value="214">214</option>
+            <option value="215">215</option>
+            <option value="216">216</option>
+            <option value="217">217</option>
+            <option value="218">218</option>
+            <option value="219">219</option>
+            <option value="220">220</option>
+            <option value="221">221</option>
+            <option value="222">222</option>
+            <option value="223">223</option>
+            <option value="224">224</option>
+            <option value="225">225</option>
+            <option value="226">226</option>
+            <option value="227">227</option>
+            <option value="228">228</option>
+            <option value="229">229</option>
+            <option value="230">230</option>
+            <option value="231">231</option>
+            <option value="232">232</option>
+            <option value="233">233</option>
+            <option value="234">234</option>
+            <option value="235">235</option>
+            <option value="236">236</option>
+            <option value="237">237</option>
+            <option value="238">238</option>
+            <option value="239">239</option>
+            <option value="240">240</option>
+            <option value="241">241</option>
+            <option value="242">242</option>
+            <option value="243">243</option>
+            <option value="244">244</option>
+            <option value="245">245</option>
+            <option value="246">246</option>
+            <option value="247">247</option>
+            <option value="248">248</option>
+            <option value="249">249</option>
+            <option value="250">250</option>
+            <option value="251">251</option>
+            <option value="252">252</option>
+            <option value="253">253</option>
+            <option value="254">254</option>
+            <option value="255">255</option>
+          </select>
+        </label>
+        <label class="rgb-field"><span>G</span>
+          <select id="g" aria-label="Green value">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+            <option value="16">16</option>
+            <option value="17">17</option>
+            <option value="18">18</option>
+            <option value="19">19</option>
+            <option value="20">20</option>
+            <option value="21">21</option>
+            <option value="22">22</option>
+            <option value="23">23</option>
+            <option value="24">24</option>
+            <option value="25">25</option>
+            <option value="26">26</option>
+            <option value="27">27</option>
+            <option value="28">28</option>
+            <option value="29">29</option>
+            <option value="30">30</option>
+            <option value="31">31</option>
+            <option value="32">32</option>
+            <option value="33">33</option>
+            <option value="34">34</option>
+            <option value="35">35</option>
+            <option value="36">36</option>
+            <option value="37">37</option>
+            <option value="38">38</option>
+            <option value="39">39</option>
+            <option value="40">40</option>
+            <option value="41">41</option>
+            <option value="42">42</option>
+            <option value="43">43</option>
+            <option value="44">44</option>
+            <option value="45">45</option>
+            <option value="46">46</option>
+            <option value="47">47</option>
+            <option value="48">48</option>
+            <option value="49">49</option>
+            <option value="50">50</option>
+            <option value="51">51</option>
+            <option value="52">52</option>
+            <option value="53">53</option>
+            <option value="54">54</option>
+            <option value="55">55</option>
+            <option value="56">56</option>
+            <option value="57">57</option>
+            <option value="58">58</option>
+            <option value="59">59</option>
+            <option value="60">60</option>
+            <option value="61">61</option>
+            <option value="62">62</option>
+            <option value="63">63</option>
+            <option value="64">64</option>
+            <option value="65">65</option>
+            <option value="66">66</option>
+            <option value="67">67</option>
+            <option value="68">68</option>
+            <option value="69">69</option>
+            <option value="70">70</option>
+            <option value="71">71</option>
+            <option value="72">72</option>
+            <option value="73">73</option>
+            <option value="74">74</option>
+            <option value="75">75</option>
+            <option value="76">76</option>
+            <option value="77">77</option>
+            <option value="78">78</option>
+            <option value="79">79</option>
+            <option value="80">80</option>
+            <option value="81">81</option>
+            <option value="82">82</option>
+            <option value="83">83</option>
+            <option value="84">84</option>
+            <option value="85">85</option>
+            <option value="86">86</option>
+            <option value="87">87</option>
+            <option value="88">88</option>
+            <option value="89">89</option>
+            <option value="90">90</option>
+            <option value="91">91</option>
+            <option value="92">92</option>
+            <option value="93">93</option>
+            <option value="94">94</option>
+            <option value="95">95</option>
+            <option value="96">96</option>
+            <option value="97">97</option>
+            <option value="98">98</option>
+            <option value="99">99</option>
+            <option value="100">100</option>
+            <option value="101">101</option>
+            <option value="102">102</option>
+            <option value="103">103</option>
+            <option value="104">104</option>
+            <option value="105">105</option>
+            <option value="106">106</option>
+            <option value="107">107</option>
+            <option value="108">108</option>
+            <option value="109">109</option>
+            <option value="110">110</option>
+            <option value="111">111</option>
+            <option value="112">112</option>
+            <option value="113">113</option>
+            <option value="114">114</option>
+            <option value="115">115</option>
+            <option value="116">116</option>
+            <option value="117">117</option>
+            <option value="118">118</option>
+            <option value="119">119</option>
+            <option value="120">120</option>
+            <option value="121">121</option>
+            <option value="122">122</option>
+            <option value="123">123</option>
+            <option value="124">124</option>
+            <option value="125">125</option>
+            <option value="126">126</option>
+            <option value="127">127</option>
+            <option value="128">128</option>
+            <option value="129">129</option>
+            <option value="130">130</option>
+            <option value="131">131</option>
+            <option value="132">132</option>
+            <option value="133">133</option>
+            <option value="134">134</option>
+            <option value="135">135</option>
+            <option value="136">136</option>
+            <option value="137">137</option>
+            <option value="138">138</option>
+            <option value="139">139</option>
+            <option value="140">140</option>
+            <option value="141">141</option>
+            <option value="142">142</option>
+            <option value="143">143</option>
+            <option value="144">144</option>
+            <option value="145">145</option>
+            <option value="146">146</option>
+            <option value="147">147</option>
+            <option value="148">148</option>
+            <option value="149">149</option>
+            <option value="150">150</option>
+            <option value="151">151</option>
+            <option value="152">152</option>
+            <option value="153">153</option>
+            <option value="154">154</option>
+            <option value="155">155</option>
+            <option value="156">156</option>
+            <option value="157">157</option>
+            <option value="158">158</option>
+            <option value="159">159</option>
+            <option value="160">160</option>
+            <option value="161">161</option>
+            <option value="162">162</option>
+            <option value="163">163</option>
+            <option value="164">164</option>
+            <option value="165">165</option>
+            <option value="166">166</option>
+            <option value="167">167</option>
+            <option value="168">168</option>
+            <option value="169">169</option>
+            <option value="170">170</option>
+            <option value="171">171</option>
+            <option value="172">172</option>
+            <option value="173">173</option>
+            <option value="174">174</option>
+            <option value="175">175</option>
+            <option value="176">176</option>
+            <option value="177">177</option>
+            <option value="178">178</option>
+            <option value="179">179</option>
+            <option value="180">180</option>
+            <option value="181">181</option>
+            <option value="182">182</option>
+            <option value="183">183</option>
+            <option value="184">184</option>
+            <option value="185">185</option>
+            <option value="186">186</option>
+            <option value="187">187</option>
+            <option value="188">188</option>
+            <option value="189">189</option>
+            <option value="190">190</option>
+            <option value="191">191</option>
+            <option value="192">192</option>
+            <option value="193">193</option>
+            <option value="194">194</option>
+            <option value="195">195</option>
+            <option value="196">196</option>
+            <option value="197">197</option>
+            <option value="198">198</option>
+            <option value="199">199</option>
+            <option value="200">200</option>
+            <option value="201">201</option>
+            <option value="202">202</option>
+            <option value="203">203</option>
+            <option value="204">204</option>
+            <option value="205">205</option>
+            <option value="206">206</option>
+            <option value="207">207</option>
+            <option value="208">208</option>
+            <option value="209">209</option>
+            <option value="210">210</option>
+            <option value="211">211</option>
+            <option value="212">212</option>
+            <option value="213">213</option>
+            <option value="214">214</option>
+            <option value="215">215</option>
+            <option value="216">216</option>
+            <option value="217">217</option>
+            <option value="218">218</option>
+            <option value="219">219</option>
+            <option value="220">220</option>
+            <option value="221">221</option>
+            <option value="222">222</option>
+            <option value="223">223</option>
+            <option value="224">224</option>
+            <option value="225">225</option>
+            <option value="226">226</option>
+            <option value="227">227</option>
+            <option value="228">228</option>
+            <option value="229">229</option>
+            <option value="230">230</option>
+            <option value="231">231</option>
+            <option value="232">232</option>
+            <option value="233">233</option>
+            <option value="234">234</option>
+            <option value="235">235</option>
+            <option value="236">236</option>
+            <option value="237">237</option>
+            <option value="238">238</option>
+            <option value="239">239</option>
+            <option value="240">240</option>
+            <option value="241">241</option>
+            <option value="242">242</option>
+            <option value="243">243</option>
+            <option value="244">244</option>
+            <option value="245">245</option>
+            <option value="246">246</option>
+            <option value="247">247</option>
+            <option value="248">248</option>
+            <option value="249">249</option>
+            <option value="250">250</option>
+            <option value="251">251</option>
+            <option value="252">252</option>
+            <option value="253">253</option>
+            <option value="254">254</option>
+            <option value="255">255</option>
+          </select>
+        </label>
+        <label class="rgb-field"><span>B</span>
+          <select id="b" aria-label="Blue value">
+            <option value="0" selected>0</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+            <option value="11">11</option>
+            <option value="12">12</option>
+            <option value="13">13</option>
+            <option value="14">14</option>
+            <option value="15">15</option>
+            <option value="16">16</option>
+            <option value="17">17</option>
+            <option value="18">18</option>
+            <option value="19">19</option>
+            <option value="20">20</option>
+            <option value="21">21</option>
+            <option value="22">22</option>
+            <option value="23">23</option>
+            <option value="24">24</option>
+            <option value="25">25</option>
+            <option value="26">26</option>
+            <option value="27">27</option>
+            <option value="28">28</option>
+            <option value="29">29</option>
+            <option value="30">30</option>
+            <option value="31">31</option>
+            <option value="32">32</option>
+            <option value="33">33</option>
+            <option value="34">34</option>
+            <option value="35">35</option>
+            <option value="36">36</option>
+            <option value="37">37</option>
+            <option value="38">38</option>
+            <option value="39">39</option>
+            <option value="40">40</option>
+            <option value="41">41</option>
+            <option value="42">42</option>
+            <option value="43">43</option>
+            <option value="44">44</option>
+            <option value="45">45</option>
+            <option value="46">46</option>
+            <option value="47">47</option>
+            <option value="48">48</option>
+            <option value="49">49</option>
+            <option value="50">50</option>
+            <option value="51">51</option>
+            <option value="52">52</option>
+            <option value="53">53</option>
+            <option value="54">54</option>
+            <option value="55">55</option>
+            <option value="56">56</option>
+            <option value="57">57</option>
+            <option value="58">58</option>
+            <option value="59">59</option>
+            <option value="60">60</option>
+            <option value="61">61</option>
+            <option value="62">62</option>
+            <option value="63">63</option>
+            <option value="64">64</option>
+            <option value="65">65</option>
+            <option value="66">66</option>
+            <option value="67">67</option>
+            <option value="68">68</option>
+            <option value="69">69</option>
+            <option value="70">70</option>
+            <option value="71">71</option>
+            <option value="72">72</option>
+            <option value="73">73</option>
+            <option value="74">74</option>
+            <option value="75">75</option>
+            <option value="76">76</option>
+            <option value="77">77</option>
+            <option value="78">78</option>
+            <option value="79">79</option>
+            <option value="80">80</option>
+            <option value="81">81</option>
+            <option value="82">82</option>
+            <option value="83">83</option>
+            <option value="84">84</option>
+            <option value="85">85</option>
+            <option value="86">86</option>
+            <option value="87">87</option>
+            <option value="88">88</option>
+            <option value="89">89</option>
+            <option value="90">90</option>
+            <option value="91">91</option>
+            <option value="92">92</option>
+            <option value="93">93</option>
+            <option value="94">94</option>
+            <option value="95">95</option>
+            <option value="96">96</option>
+            <option value="97">97</option>
+            <option value="98">98</option>
+            <option value="99">99</option>
+            <option value="100">100</option>
+            <option value="101">101</option>
+            <option value="102">102</option>
+            <option value="103">103</option>
+            <option value="104">104</option>
+            <option value="105">105</option>
+            <option value="106">106</option>
+            <option value="107">107</option>
+            <option value="108">108</option>
+            <option value="109">109</option>
+            <option value="110">110</option>
+            <option value="111">111</option>
+            <option value="112">112</option>
+            <option value="113">113</option>
+            <option value="114">114</option>
+            <option value="115">115</option>
+            <option value="116">116</option>
+            <option value="117">117</option>
+            <option value="118">118</option>
+            <option value="119">119</option>
+            <option value="120">120</option>
+            <option value="121">121</option>
+            <option value="122">122</option>
+            <option value="123">123</option>
+            <option value="124">124</option>
+            <option value="125">125</option>
+            <option value="126">126</option>
+            <option value="127">127</option>
+            <option value="128">128</option>
+            <option value="129">129</option>
+            <option value="130">130</option>
+            <option value="131">131</option>
+            <option value="132">132</option>
+            <option value="133">133</option>
+            <option value="134">134</option>
+            <option value="135">135</option>
+            <option value="136">136</option>
+            <option value="137">137</option>
+            <option value="138">138</option>
+            <option value="139">139</option>
+            <option value="140">140</option>
+            <option value="141">141</option>
+            <option value="142">142</option>
+            <option value="143">143</option>
+            <option value="144">144</option>
+            <option value="145">145</option>
+            <option value="146">146</option>
+            <option value="147">147</option>
+            <option value="148">148</option>
+            <option value="149">149</option>
+            <option value="150">150</option>
+            <option value="151">151</option>
+            <option value="152">152</option>
+            <option value="153">153</option>
+            <option value="154">154</option>
+            <option value="155">155</option>
+            <option value="156">156</option>
+            <option value="157">157</option>
+            <option value="158">158</option>
+            <option value="159">159</option>
+            <option value="160">160</option>
+            <option value="161">161</option>
+            <option value="162">162</option>
+            <option value="163">163</option>
+            <option value="164">164</option>
+            <option value="165">165</option>
+            <option value="166">166</option>
+            <option value="167">167</option>
+            <option value="168">168</option>
+            <option value="169">169</option>
+            <option value="170">170</option>
+            <option value="171">171</option>
+            <option value="172">172</option>
+            <option value="173">173</option>
+            <option value="174">174</option>
+            <option value="175">175</option>
+            <option value="176">176</option>
+            <option value="177">177</option>
+            <option value="178">178</option>
+            <option value="179">179</option>
+            <option value="180">180</option>
+            <option value="181">181</option>
+            <option value="182">182</option>
+            <option value="183">183</option>
+            <option value="184">184</option>
+            <option value="185">185</option>
+            <option value="186">186</option>
+            <option value="187">187</option>
+            <option value="188">188</option>
+            <option value="189">189</option>
+            <option value="190">190</option>
+            <option value="191">191</option>
+            <option value="192">192</option>
+            <option value="193">193</option>
+            <option value="194">194</option>
+            <option value="195">195</option>
+            <option value="196">196</option>
+            <option value="197">197</option>
+            <option value="198">198</option>
+            <option value="199">199</option>
+            <option value="200">200</option>
+            <option value="201">201</option>
+            <option value="202">202</option>
+            <option value="203">203</option>
+            <option value="204">204</option>
+            <option value="205">205</option>
+            <option value="206">206</option>
+            <option value="207">207</option>
+            <option value="208">208</option>
+            <option value="209">209</option>
+            <option value="210">210</option>
+            <option value="211">211</option>
+            <option value="212">212</option>
+            <option value="213">213</option>
+            <option value="214">214</option>
+            <option value="215">215</option>
+            <option value="216">216</option>
+            <option value="217">217</option>
+            <option value="218">218</option>
+            <option value="219">219</option>
+            <option value="220">220</option>
+            <option value="221">221</option>
+            <option value="222">222</option>
+            <option value="223">223</option>
+            <option value="224">224</option>
+            <option value="225">225</option>
+            <option value="226">226</option>
+            <option value="227">227</option>
+            <option value="228">228</option>
+            <option value="229">229</option>
+            <option value="230">230</option>
+            <option value="231">231</option>
+            <option value="232">232</option>
+            <option value="233">233</option>
+            <option value="234">234</option>
+            <option value="235">235</option>
+            <option value="236">236</option>
+            <option value="237">237</option>
+            <option value="238">238</option>
+            <option value="239">239</option>
+            <option value="240">240</option>
+            <option value="241">241</option>
+            <option value="242">242</option>
+            <option value="243">243</option>
+            <option value="244">244</option>
+            <option value="245">245</option>
+            <option value="246">246</option>
+            <option value="247">247</option>
+            <option value="248">248</option>
+            <option value="249">249</option>
+            <option value="250">250</option>
+            <option value="251">251</option>
+            <option value="252">252</option>
+            <option value="253">253</option>
+            <option value="254">254</option>
+            <option value="255">255</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <label class="btn" for="submit">Submit</label>
+        <button class="btn-secondary" type="reset">New Color</button>
+      </div>
+    </div>
+
+    <div class="result-screen">
+      <h1>Color Comparison</h1>
+      <div class="compare">
+        <div class="compare-item">
+          <div class="swatch target-swatch" role="img" aria-label="Target color"></div>
+          <p class="label">Target</p>
+          <p class="value target-hex"></p>
+          <p class="value target-rgb"></p>
+        </div>
+        <div class="compare-item">
+          <div class="swatch guess-swatch" role="img" aria-label="Your guess color"></div>
+          <p class="label">Your Guess</p>
+          <p class="value guess-hex"></p>
+          <p class="value guess-rgb"></p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="reset">New Color</button>
+      </div>
+    </div>
+  </form>
+</body>
+</html>
